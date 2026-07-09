@@ -4,6 +4,7 @@
 // in the format plugin-update-checker expects.
 
 import http from "node:http";
+import { esc, markdown, updatePayload } from "./lib.js";
 
 const PORT = process.env.PORT || 3000;
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -13,6 +14,7 @@ const PRODUCTS = [
 	{
 		slug: "meraki",
 		name: "Meraki",
+		kind: "theme",
 		tagline: "A quiet, lightweight WordPress theme. Typography does the work.",
 		repo: "meraki8/meraki-theme",
 		assetName: "meraki.zip",
@@ -20,6 +22,7 @@ const PRODUCTS = [
 	{
 		slug: "meraki-builder",
 		name: "Meraki Builder",
+		kind: "plugin",
 		tagline: "A quiet visual page builder for the Meraki theme.",
 		repo: "meraki8/meraki-builder",
 		assetName: "meraki-builder.zip",
@@ -84,43 +87,7 @@ async function getProductData(product) {
 }
 
 /* ----------------------------------------------------------------------
-   Tiny markdown renderer — covers the keep-a-changelog subset:
-   ## / ### headings, bullet lists, links, inline code, paragraphs.
-   ---------------------------------------------------------------------- */
-function esc(s) {
-	return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
-
-function inline(md) {
-	return esc(md)
-		.replace(/`([^`]+)`/g, "<code>$1</code>")
-		.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text, href) =>
-			/^https?:\/\//.test(href) ? `<a href="${href}">${text}</a>` : text
-		)
-		.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-}
-
-function markdown(md) {
-	const out = [];
-	let inList = false;
-	const closeList = () => { if (inList) { out.push("</ul>"); inList = false; } };
-
-	for (const line of md.split("\n")) {
-		const t = line.trim();
-		if (/^\[[^\]]+\]:/.test(t)) continue; // reference-style link definitions
-		if (t.startsWith("### ")) { closeList(); out.push(`<h4>${inline(t.slice(4))}</h4>`); }
-		else if (t.startsWith("## ")) { closeList(); out.push(`<h3>${inline(t.slice(3))}</h3>`); }
-		else if (t.startsWith("# ")) { closeList(); /* top title: skip, page has its own */ }
-		else if (t.startsWith("- ")) { if (!inList) { out.push("<ul>"); inList = true; } out.push(`<li>${inline(t.slice(2))}</li>`); }
-		else if (t === "") { closeList(); }
-		else { closeList(); out.push(`<p>${inline(t)}</p>`); }
-	}
-	closeList();
-	return out.join("\n");
-}
-
-/* ----------------------------------------------------------------------
-   Pages
+   Pages (markdown/esc come from lib.js)
    ---------------------------------------------------------------------- */
 function page(products) {
 	const cards = products
@@ -229,13 +196,8 @@ const server = http.createServer(async (req, res) => {
 			const product = PRODUCTS.find((p) => p.slug === update[1]);
 			if (!product) return send(res, 404, JSON.stringify({ error: "unknown product" }), "application/json");
 			const data = await getProductData(product);
-			// Fields plugin-update-checker (theme mode) expects.
-			const body = JSON.stringify({
-				version: data.version,
-				details_url: data.detailsUrl,
-				download_url: data.downloadUrl,
-			});
-			return send(res, 200, body, "application/json");
+			// Schema differs by kind: PUC theme mode vs plugin mode (see lib.js).
+			return send(res, 200, JSON.stringify(updatePayload(product, data)), "application/json");
 		}
 
 		if (url.pathname === "/healthz") {

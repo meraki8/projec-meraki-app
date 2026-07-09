@@ -1,0 +1,22 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test.js
+      - name: Server boots and serves both endpoint schemas
+        run: |
+          node server.js &
+          sleep 2
+          curl -sf http://127.0.0.1:3000/healthz
+          curl -sf http://127.0.0.1:3000/updates/meraki.json | grep -q '"version"'
+          curl -sf http://127.0.0.1:3000/updates/meraki-builder.json | grep -q '"name"'
