@@ -1,0 +1,14 @@
+{
+	"name": "projec-meraki-app",
+	"version": "0.1.0",
+	"description": "PROJEC+ MERAKI — release dashboard and update endpoint",
+	"private": true,
+	"type": "module",
+	"main": "server.js",
+	"scripts": {
+		"start": "node server.js"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}
