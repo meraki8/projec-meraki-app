@@ -17,6 +17,13 @@ const PRODUCTS = [
 		repo: "meraki8/meraki-theme",
 		assetName: "meraki.zip",
 	},
+	{
+		slug: "meraki-builder",
+		name: "Meraki Builder",
+		tagline: "A quiet visual page builder for the Meraki theme.",
+		repo: "meraki8/meraki-builder",
+		assetName: "meraki-builder.zip",
+	},
 ];
 
 /* ----------------------------------------------------------------------
